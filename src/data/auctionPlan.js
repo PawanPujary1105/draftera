@@ -16,6 +16,7 @@ export const auctionPlan = {
     marqueeDetailsMissing: 4,
   },
   matchFormat: "8 overs",
+  basePrice: 500,
   purseReservePerRequiredPlayer: 500,
   biddingIncrements: [
     { below: 1000, amount: 100 },
@@ -42,7 +43,7 @@ const playerDefinitions = [
     ["Akash Angrolli", 4200],
     ["Achinthya Bhat", 3000],
     ["Anirudha Kamath", 4800],
-    ["Uday Jampala", 3000, "Available only on Day 2"],
+    ["Uday Jampala", 3000],
     ["Devang Bhalodia", 2400],
     ["Romit Burad", 1800],
     ["Sunil Kumar", 1400],
@@ -71,7 +72,7 @@ const playerDefinitions = [
   ]],
   ["normal-next-15", [
     ["Gautam Solanki", 700],
-    ["Ajay Kirupakaran", 700, "Maximum bid of 700 points is proposed"],
+    ["Ajay Kirupakaran", 700],
     ["Shrihari Arcot", 600],
     ["Mahesh Naik", 600],
     ["Sudesh Naik", 600],
@@ -102,7 +103,7 @@ const playerDefinitions = [
   ["other-interested", [
     ["Giriprasanth Murali", 600],
     ["Mahesh Joshi", 600],
-    ["Shravan Talebailu", 700, "Available only on the 17th"],
+    ["Shravan Talebailu", 700],
     ["Prajwal Avishkar", 600],
     ["Mahesh Venkatesh", 600],
     ["Aaron Crasta", 600],
@@ -131,7 +132,7 @@ const playerDefinitions = [
 ];
 
 export const players = playerDefinitions.flatMap(([segmentId, definitions]) =>
-  definitions.map(([name, maxBid, note], index) => {
+  definitions.map(([name, maxBid], index) => {
     const segment = segments.find((item) => item.id === segmentId);
     const rank = index + 1;
     return {
@@ -141,9 +142,7 @@ export const players = playerDefinitions.flatMap(([segmentId, definitions]) =>
       segmentLabel: segment.label,
       rank,
       maxBid,
-      note: note ?? "",
       role: name === "Ajay Kirupakaran" ? "Batter" : "Not specified",
-      rating: name === "Ajay Kirupakaran" ? "50/100 batting" : "",
     };
   }),
 );
