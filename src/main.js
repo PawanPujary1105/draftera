@@ -367,6 +367,7 @@ function applyPlanData(nextPlan) {
   playerById = new Map(players.map((player) => [player.id, player]));
   segmentById = new Map(segments.map((segment) => [segment.id, segment]));
   updateBudgetSettingsForm();
+  updateSegmentControls();
   const playerIds = new Set(playerById.keys());
   for (const playerId of selectedPlayerIdsForRemoval) {
     if (!playerIds.has(playerId)) selectedPlayerIdsForRemoval.delete(playerId);
@@ -390,10 +391,6 @@ function applyPlanData(nextPlan) {
 
 function applyPlayerPlan(nextPlayers) {
   applyPlanData({ players: nextPlayers, segments });
-}
-
-function applySegmentPlan(nextSegments) {
-  applyPlanData({ players, segments: nextSegments });
 }
 
 async function savePlayerPlan(transformPlayers) {
@@ -479,7 +476,7 @@ async function editPlayerInPlan(playerId, playerEdits) {
 }
 
 async function saveSegmentStrategy(segmentEdits) {
-  const nextSegments = await runTransaction(db, async (transaction) => {
+  const nextPlan = await runTransaction(db, async (transaction) => {
     const snapshot = await transaction.get(planRef);
     if (!snapshot.exists()) throw new Error("The Firestore auction plan is missing.");
 
@@ -487,17 +484,22 @@ async function saveSegmentStrategy(segmentEdits) {
     const updatedSegments = currentPlan.segments.map((segment) => {
       const edits = segmentEdits.get(segment.id);
       if (!edits) throw new Error("One or more segment settings are missing.");
-      return { ...segment, ...edits };
+      return { ...segment, ...edits, shortLabel: edits.label };
+    });
+    const updatedPlayers = currentPlan.players.map((player) => {
+      const segment = updatedSegments.find((item) => item.id === player.segmentId);
+      return segment ? { ...player, segmentLabel: segment.label } : player;
     });
     transaction.update(planRef, {
       segments: updatedSegments,
+      players: updatedPlayers,
       planWriterId,
       updatedAt: serverTimestamp(),
     });
-    return updatedSegments;
+    return { players: updatedPlayers, segments: updatedSegments };
   });
 
-  applySegmentPlan(nextSegments);
+  applyPlanData(nextPlan);
 }
 
 async function removeUnusedPlayerFields() {
@@ -831,7 +833,7 @@ document.querySelector("#app").innerHTML = `
       <div class="budget-segment-grid" id="budget-segment-fields">
         ${segments.map((segment) => `
           <div class="budget-segment-row" data-segment-id="${escapeHtml(segment.id)}">
-            <b class="budget-segment-name">${escapeHtml(segment.label)}</b>
+            <label class="team-setting-field budget-segment-name-field"><span>Segment name</span><input name="label" type="text" maxlength="80" value="${escapeHtml(segment.label)}" required /></label>
             <label class="team-setting-field"><span>Budget (points)</span><input name="budget" type="number" min="0" step="1" value="${segment.budget}" required /></label>
             <label class="team-setting-field"><span>Minimum players</span><input name="minPlayers" type="number" min="0" step="1" value="${segment.minPlayers}" required /></label>
             <label class="team-setting-field"><span>Maximum players</span><input name="maxPlayers" type="number" min="0" step="1" value="${segment.maxPlayers}" required /></label>
@@ -917,10 +919,22 @@ function updateBudgetSettingsForm() {
   document.querySelectorAll(".budget-segment-row").forEach((row) => {
     const segment = segmentById.get(row.dataset.segmentId);
     if (!segment) return;
+    row.querySelector('[name="label"]').value = segment.label;
     row.querySelector('[name="budget"]').value = String(segment.budget);
     row.querySelector('[name="minPlayers"]').value = String(segment.minPlayers);
     row.querySelector('[name="maxPlayers"]').value = String(segment.maxPlayers);
   });
+}
+
+function updateSegmentControls() {
+  for (const select of document.querySelectorAll("#segment-filter, #player-form select[name='segmentId']")) {
+    for (const option of select.options) {
+      const segment = segmentById.get(option.value);
+      if (segment) option.textContent = select.id === "segment-filter"
+        ? segment.shortLabel
+        : segment.label;
+    }
+  }
 }
 
 function openEditPlayerForm(playerId) {
@@ -1383,19 +1397,21 @@ budgetForm.addEventListener("submit", async (event) => {
 
   const segmentEdits = new Map();
   for (const row of budgetForm.querySelectorAll(".budget-segment-row")) {
+    const label = row.querySelector('[name="label"]').value.trim();
     const budget = Number(row.querySelector('[name="budget"]').value);
     const minPlayers = Number(row.querySelector('[name="minPlayers"]').value);
     const maxPlayers = Number(row.querySelector('[name="maxPlayers"]').value);
     if (
+      !label ||
       !Number.isSafeInteger(budget) ||
       !Number.isSafeInteger(minPlayers) ||
       !Number.isSafeInteger(maxPlayers) ||
       minPlayers > maxPlayers
     ) {
-      showToast("Enter whole-number budgets and player ranges where the maximum is at least the minimum.");
+      showToast("Enter a segment name, whole-number budgets, and player ranges where the maximum is at least the minimum.");
       return;
     }
-    segmentEdits.set(row.dataset.segmentId, { budget, minPlayers, maxPlayers });
+    segmentEdits.set(row.dataset.segmentId, { label, budget, minPlayers, maxPlayers });
   }
 
   const submitButton = budgetForm.querySelector('button[type="submit"]');

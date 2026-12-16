@@ -138,7 +138,8 @@ h2 { color: #27352f; font: 700 15px "Manrope", sans-serif; letter-spacing: -.25p
 .budget-heading-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .budget-segment-grid { display: grid; gap: 8px; max-height: min(65vh, 560px); overflow-y: auto; }
 .budget-segment-row { align-items: center; border-bottom: 1px solid #edf1ed; display: grid; gap: 10px; grid-template-columns: minmax(150px, 1fr) repeat(3, minmax(90px, 125px)); padding: 7px 0 10px; }
-.budget-segment-name { color: #4e5e54; font-size: 9px; }
+.budget-segment-name-field { min-width: 0; }
+.budget-segment-name-field input { min-width: 0; width: 100%; }
 .budget-segment-row .team-setting-field { margin: 0; }
 .sold-entry { border-top: 1px solid #eef1ee; margin-top: 10px; padding-top: 9px; }
 .sold-entry label { color: #536159; display: block; font-size: 9px; font-weight: 600; margin-bottom: 5px; }
@@ -327,7 +328,7 @@ h2 { color: #27352f; font: 700 15px "Manrope", sans-serif; letter-spacing: -.25p
   .strategy-panel > .panel-heading { align-items: flex-start; flex-wrap: wrap; gap: 8px; }
   .budget-heading-actions { align-items: flex-start; }
   .budget-segment-row { gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .budget-segment-name { grid-column: 1 / -1; }
+  .budget-segment-name-field { grid-column: 1 / -1; }
   .limit-grid { padding: 8px 5px; }
   .limit-grid > div { padding: 0 5px; }
   .limit-grid small { font-size: 6px; }
